@@ -74,5 +74,18 @@ public struct Rect: Equatable, Hashable, Sendable {
         inset(top: 1, right: 1, bottom: 1, left: 1)
     }
 
+    /// A rect of the given size centered within this rect. Clamped so it never
+    /// exceeds the receiver (useful for modal/popup placement).
+    public func centered(width w: Int, height h: Int) -> Rect {
+        let cw = min(max(0, w), width)
+        let ch = min(max(0, h), height)
+        return Rect(x: x + (width - cw) / 2, y: y + (height - ch) / 2, width: cw, height: ch)
+    }
+
+    /// A rect sized as a percentage of this rect, centered within it.
+    public func centered(widthPercent wp: Int, heightPercent hp: Int) -> Rect {
+        centered(width: width * wp / 100, height: height * hp / 100)
+    }
+
     public static let zero = Rect(x: 0, y: 0, width: 0, height: 0)
 }
