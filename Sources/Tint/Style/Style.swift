@@ -28,7 +28,10 @@ public struct Style: Equatable, Hashable, Sendable {
     public static let `default` = Style()
 
     /// Returns the ANSI SGR escape sequence for this style.
-    public var ansiSequence: String {
+    public var ansiSequence: String { ansiSequence(depth: .trueColor) }
+
+    /// The escape sequence for a terminal that shows this many colors.
+    public func ansiSequence(depth: ColorDepth) -> String {
         var codes: [String] = []
         codes.append("0") // reset first
         if bold { codes.append("1") }
@@ -36,8 +39,8 @@ public struct Style: Equatable, Hashable, Sendable {
         if italic { codes.append("3") }
         if underline { codes.append("4") }
         if reversed { codes.append("7") }
-        codes.append(fg.fgCode)
-        codes.append(bg.bgCode)
+        codes.append(fg.reduced(to: depth).fgCode)
+        codes.append(bg.reduced(to: depth).bgCode)
         return "\u{1b}[\(codes.joined(separator: ";"))m"
     }
 

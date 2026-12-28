@@ -9,7 +9,13 @@ public final class ANSITerminal: TerminalBackend, @unchecked Sendable {
     private var previousBuffer: Buffer?
     private var lastSize: Size?
 
-    public init() {}
+    private let colorDepth: ColorDepth
+
+    /// - Parameter colorDepth: What the terminal can show. Detected from the
+    ///   environment when not given.
+    public init(colorDepth: ColorDepth? = nil) {
+        self.colorDepth = colorDepth ?? .detected()
+    }
 
     public var size: Size {
         var ws = winsize()
@@ -88,7 +94,7 @@ public final class ANSITerminal: TerminalBackend, @unchecked Sendable {
                 output += "\u{1b}[\(y + 1);\(x + 1)H"
 
                 if cell.style != lastStyle {
-                    output += cell.style.ansiSequence
+                    output += cell.style.ansiSequence(depth: colorDepth)
                     lastStyle = cell.style
                 }
                 output.append(cell.character)
@@ -106,8 +112,18 @@ public final class ANSITerminal: TerminalBackend, @unchecked Sendable {
     }
 
     private func writeOutput(_ str: String) {
-        str.withCString { ptr in
-            _ = Darwin.write(STDOUT_FILENO, ptr, strlen(ptr))
+        // A write to a terminal can stop part-way, and dropping the rest would
+        // leave half a frame on screen.
+        var bytes = Array(str.utf8)[...]
+        while !bytes.isEmpty {
+            let written = bytes.withUnsafeBytes { write(STDOUT_FILENO, $0.baseAddress, $0.count) }
+            if written > 0 {
+                bytes = bytes.dropFirst(written)
+            } else if errno == EAGAIN {
+                usleep(1_000)
+            } else if errno != EINTR {
+                return
+            }
         }
     }
 }

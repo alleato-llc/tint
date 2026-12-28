@@ -1,11 +1,21 @@
 /// A scrollable list widget with selection highlight.
 public struct ListWidget: Widget, Sendable {
     public struct Item: Sendable {
-        public let text: String
+        public let line: TextLine
         public let style: Style
 
+        public var text: String { line.spans.map(\.text).joined() }
+
         public init(_ text: String, style: Style = .default) {
-            self.text = text
+            self.line = TextLine(text)
+            self.style = style
+        }
+
+        /// A row whose parts are styled separately. When selected, the
+        /// highlight is merged over each span, so a highlight that sets only a
+        /// background keeps the row's own colors.
+        public init(_ line: TextLine, style: Style = .default) {
+            self.line = line
             self.style = style
         }
     }
@@ -45,19 +55,18 @@ public struct ListWidget: Widget, Sendable {
             let item = items[itemIndex]
             let isSelected = itemIndex == selected
 
-            let visibleText = applyHorizontalOffset(item.text, offset: horizontalOffset, width: textWidth)
-
             if isSelected {
                 buffer.fill(
                     Rect(x: area.x, y: y, width: area.width, height: 1),
                     cell: Cell(character: " ", style: highlightStyle)
                 )
                 buffer.write(highlightSymbol, x: area.x, y: y, style: highlightStyle)
-                buffer.write(visibleText, x: area.x + symbolWidth, y: y, style: highlightStyle)
             } else {
                 let padding = String(repeating: " ", count: symbolWidth)
-                buffer.write(padding + visibleText, x: area.x, y: y, style: item.style)
+                buffer.write(padding, x: area.x, y: y, style: item.style)
             }
+            write(item, highlighted: isSelected, x: area.x + symbolWidth, y: y,
+                  width: textWidth, buffer: &buffer)
         }
     }
 
@@ -73,9 +82,20 @@ public struct ListWidget: Widget, Sendable {
         }
     }
 
-    private func applyHorizontalOffset(_ text: String, offset: Int, width: Int) -> String {
-        guard width > 0 else { return "" }
-        let shifted = offset > 0 ? String(text.dropFirst(min(offset, text.count))) : text
-        return String(shifted.prefix(width))
+    private func write(
+        _ item: Item, highlighted: Bool, x: Int, y: Int, width: Int, buffer: inout Buffer
+    ) {
+        var column = -max(0, horizontalOffset)
+        for span in item.line.spans {
+            let base = item.style.merging(span.style)
+            let style = highlighted ? base.merging(highlightStyle) : base
+            for character in span.text {
+                guard column < width else { return }
+                if column >= 0 {
+                    buffer[x + column, y] = Cell(character: character, style: style)
+                }
+                column += 1
+            }
+        }
     }
 }

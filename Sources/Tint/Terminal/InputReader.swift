@@ -29,7 +29,9 @@ public final class InputReader: @unchecked Sendable {
     }
 
     private func readInput() {
-        var buf = [UInt8](repeating: 0, count: 16)
+        // Large enough that a burst of mouse events is not cut mid-sequence,
+        // which would deliver the tail of an escape code as typed characters.
+        var buf = [UInt8](repeating: 0, count: 4096)
         let n = read(STDIN_FILENO, &buf, buf.count)
         guard n > 0 else { return }
 
@@ -75,6 +77,14 @@ public final class InputReader: @unchecked Sendable {
                 case 68: return .left
                 case 72: return .home
                 case 70: return .end
+                case 49, 55: // 1~ and 7~: Home in tmux, screen and rxvt
+                    guard index < bytes.count, bytes[index] == 126 else { return .unknown }
+                    index += 1
+                    return .home
+                case 52, 56: // 4~ and 8~: End in the same
+                    guard index < bytes.count, bytes[index] == 126 else { return .unknown }
+                    index += 1
+                    return .end
                 case 53: // 5~
                     if index < bytes.count && bytes[index] == 126 { index += 1 }
                     return .pageUp

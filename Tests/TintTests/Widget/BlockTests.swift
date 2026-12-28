@@ -67,4 +67,12 @@ import Testing
         block.render(area: area, buffer: &buffer)
         // Should not crash
     }
+
+    @Test(arguments: [(1, 5), (5, 1), (1, 1), (2, 2)])
+    func tinyAreasDoNotCrash(width: Int, height: Int) {
+        let area = Rect(x: 0, y: 0, width: width, height: height)
+        var buffer = Buffer(area: area)
+        Block(title: "T").containing(Text("x")).render(area: area, buffer: &buffer)
+        buffer.assertCell(x: 0, y: 0, char: width >= 2 && height >= 2 ? "┌" : " ")
+    }
 }

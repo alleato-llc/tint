@@ -87,7 +87,8 @@ public struct Block: Widget {
     }
 
     public func render(area: Rect, buffer: inout Buffer) {
-        guard !area.isEmpty else { return }
+        // A border needs two cells each way; anything smaller has no room for one.
+        guard area.width >= 2, area.height >= 2 else { return }
 
         let bs = borderStyle
 

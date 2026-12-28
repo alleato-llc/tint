@@ -91,6 +91,18 @@ ListWidget(
 )
 ```
 
+A row can be styled in parts by passing a `TextLine`. A highlight that sets only
+a background keeps those colors when the row is selected:
+
+```swift
+ListWidget(items: [
+    .init(TextLine([
+        StyledSpan("ok ", style: Style(fg: .green)),
+        StyledSpan("build", style: Style(bold: true)),
+    ]))
+], selected: 0, highlightStyle: Style(bg: .blue))
+```
+
 ### Table
 
 Columnar data with headers, row selection, and configurable column widths.

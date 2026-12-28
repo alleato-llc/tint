@@ -84,6 +84,31 @@ import Testing
         buffer.assertCell(x: 2, y: 0, char: "W")
     }
 
+    @Test func styledSpansKeepTheirStyles() {
+        let area = Rect(x: 0, y: 0, width: 12, height: 2)
+        var buffer = Buffer(area: area)
+        let row = ListWidget.Item(TextLine([
+            StyledSpan("ab", style: Style(fg: .red)),
+            StyledSpan("cd", style: Style(fg: .green)),
+        ]))
+        ListWidget(items: [row, row], selected: 1, highlightStyle: Style(bg: .blue))
+            .render(area: area, buffer: &buffer)
+        buffer.assertRow(0, equals: "  abcd")
+        buffer.assertStyle(x: 2, y: 0, Style(fg: .red))
+        buffer.assertStyle(x: 4, y: 0, Style(fg: .green))
+        // The highlight adds its background and leaves the colors alone.
+        buffer.assertStyle(x: 2, y: 1, Style(fg: .red, bg: .blue))
+        buffer.assertStyle(x: 10, y: 1, Style(bg: .blue))
+    }
+
+    @Test func horizontalOffsetCrossesSpans() {
+        let area = Rect(x: 0, y: 0, width: 5, height: 1)
+        var buffer = Buffer(area: area)
+        let row = ListWidget.Item(TextLine([StyledSpan("abc"), StyledSpan("defg")]))
+        ListWidget(items: [row], horizontalOffset: 2).render(area: area, buffer: &buffer)
+        buffer.assertRow(0, equals: "  cde")
+    }
+
     @Test func horizontalOffsetZero() {
         let area = Rect(x: 0, y: 0, width: 20, height: 1)
         var buffer = Buffer(area: area)
