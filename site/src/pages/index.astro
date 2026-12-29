@@ -1,0 +1,214 @@
+---
+import Layout from "../layouts/Layout.astro";
+import counter from "../../gallery/Sources/counter/Counter.swift?raw";
+import code from "../../gallery/Sources/gallery/Widgets.swift?raw";
+
+const REPO = "https://github.com/alleato-llc/tint";
+
+// Drawn by Tint: see gallery/.
+const drawn = import.meta.glob<string>("../captures/*.html", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
+const picture = (name: string) => drawn[`../captures/${name}.html`];
+
+/** The code between `// snippet: name` and the next `// end`, without its indent. */
+function snippet(name: string) {
+  const [, rest] = code.split(`// snippet: ${name}\n`);
+  if (!rest) throw new Error(`No snippet called ${name}`);
+  const lines = rest.split(/^ *\/\/ end$/m)[0].trimEnd().split("\n");
+  const indent = Math.min(...lines.filter(Boolean).map((line) => line.search(/\S/)));
+  return lines.map((line) => line.slice(indent)).join("\n");
+}
+
+const widgets = [
+  ["list", "List", "Scrolls to keep the selection in view. A row can be styled in parts, and a highlight that sets only a background keeps their colors.", "a list of four builds, each ok or fail, with the third selected"],
+  ["table", "Table", "Columns of a fixed width, a percentage, or whatever is left, under a header.", "a table of builds and their branches, with the first selected"],
+  ["gauge", "Gauges and progress bars", "With a label and a percentage, or just the bar.", "two labelled gauges and a progress bar"],
+  ["block", "Blocks and paragraphs", "Four kinds of border, a title, and any widget inside.", "a sentence wrapped inside a rounded border titled Note"],
+  ["popup", "Popups and text input", "Centers on whatever is beneath and clears its own space.", "a dialog with a text field, over a page of gray text"],
+];
+
+const uses = [
+  { name: "aux", href: "https://github.com/alleato-llc/aux", body: "A music player, with album covers, a spectrogram and a layout you choose." },
+  { name: "loblolly", href: "https://loblolly.alleato.dev", body: "Reads a Postgres query plan and says what is slow. Tint draws its Swift terminal app." },
+];
+---
+
+<Layout
+  title="Tint: terminal interfaces in Swift"
+  description="A small immediate-mode framework for terminal interfaces in Swift. Lists, tables, gauges, borders and popups, a layout system, and tests that need no terminal. Nothing to depend on but Foundation."
+>
+  <section class="hero">
+    <div class="wrap">
+      <span class="eyebrow">Swift package · terminal UI · macOS</span>
+      <h1>Tint</h1>
+      <p class="tagline">Terminal interfaces in Swift.</p>
+      <p class="lead">
+        Say what the screen looks like now, and Tint draws the difference.
+        Widgets, layout, colors and keys, with nothing to depend on but
+        Foundation.
+      </p>
+      <div class="cta">
+        <a class="btn primary" href="#source">Add it to your package</a>
+        <a class="btn ghost" href={REPO}>View the source</a>
+      </div>
+
+      <div
+        class="terminal"
+        role="img"
+        aria-label="An example app: a list of projects on the left, a table of build steps on the right, and a progress gauge below"
+        style="--columns: 84"
+      >
+        <pre set:html={picture("app")} />
+      </div>
+      <p class="shot-caption">
+        An example with made-up builds. Tint drew every terminal on this page.
+      </p>
+    </div>
+  </section>
+
+  <section id="widgets">
+    <div class="wrap">
+      <h2>Widgets</h2>
+      <p class="sub">
+        Each is a value you make, draw and forget. The code shown with each
+        picture is what drew it.
+      </p>
+      {
+        widgets.map(([name, title, body, label]) => (
+          <div class="example">
+            <h3>{title}</h3>
+            <p>{body}</p>
+            <pre class="snippet"><code>{snippet(name)}</code></pre>
+            <div class="terminal" role="img" aria-label={label} style="--columns: 38">
+              <pre set:html={picture(name)} />
+            </div>
+          </div>
+        ))
+      }
+      <p class="fine">
+        Your own is a struct with one method,
+        <code>render(area:buffer:)</code>, that writes characters into a
+        grid. The ones above have no privileges yours will not.
+      </p>
+    </div>
+  </section>
+
+  <section id="layout">
+    <div class="wrap">
+      <h2>Layout</h2>
+      <p class="sub">
+        Split an area into rows or columns, then split those. This is the
+        frame of the app at the top.
+      </p>
+      <pre class="snippet"><code>{snippet("layout")}</code></pre>
+      <p class="fine">
+        A part has a fixed size, a percentage, a least or a most, or takes
+        what is left.
+      </p>
+    </div>
+  </section>
+
+  <section id="app">
+    <div class="wrap">
+      <h2>A whole app</h2>
+      <p class="sub">
+        One closure draws the screen, the other hears the keys. What they
+        share is your own state, kept however you like.
+      </p>
+      <pre class="snippet"><code>{counter.trimEnd()}</code></pre>
+      <p class="fine">
+        The screen is drawn after every key and ten times a second besides.
+        For smooth movement, ask for more:
+        <code>Application(framesPerSecond: 30)</code>.
+      </p>
+
+      <h3 style="margin-bottom: 0.8rem">Built with it</h3>
+      <div class="grid pairs">
+        {
+          uses.map((app) => (
+            <div class="card">
+              <h3><a href={app.href}>{app.name}</a></h3>
+              <p>{app.body}</p>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section id="design">
+    <div class="wrap">
+      <h2>How it works</h2>
+      <p class="sub">
+        The approach is <a href="https://ratatui.rs">Ratatui</a>'s, from Rust:
+        nothing on the screen is an object you keep and update.
+      </p>
+      <div class="layers">
+        <div class="layer">
+          <div>
+            <b>You draw into a grid.</b>
+            <span>Each frame starts with an empty buffer of styled characters.</span>
+          </div>
+        </div>
+        <div class="layer">
+          <div>
+            <b>Only the difference is sent.</b>
+            <span>
+              Tint compares the grid with the last one and writes the cells
+              that changed, in the nearest colors your terminal has.
+            </span>
+          </div>
+        </div>
+        <div class="layer">
+          <div>
+            <b>The terminal can be swapped.</b>
+            <span>
+              It is a protocol, so the same code can draw to a test, a file or,
+              as here, a web page.
+            </span>
+          </div>
+        </div>
+        <div class="layer">
+          <div>
+            <b>So tests read the screen.</b>
+            <span>
+              Draw into a buffer and look at what is in it. Tint's own
+              scenarios do, in plain language, with{" "}
+              <a href="https://github.com/alleato-llc/pickle-kit">PickleKit</a>.
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="source">
+    <div class="wrap">
+      <h2>Use it</h2>
+      <p class="sub">Tint needs macOS 14 and Swift 6.2.</p>
+      <pre class="snippet"><code>{`// Package.swift
+dependencies: [
+    .package(url: "https://github.com/alleato-llc/tint.git", branch: "main"),
+],
+targets: [
+    .executableTarget(name: "MyApp", dependencies: [
+        .product(name: "Tint", package: "tint"),
+    ]),
+]`}</code></pre>
+      <div class="note" style="margin-top: 1.5rem">
+        <b>Know its limits.</b> There is no numbered release yet, so you follow
+        <code>main</code>. It is built and tested on macOS only. It takes every
+        character to be one column wide, so emoji and Chinese, Japanese or
+        Korean text push what follows out of line. From the
+        mouse it hears only the scroll wheel.
+      </div>
+      <div class="cta" style="justify-content: flex-start; margin-top: 1.5rem">
+        <a class="btn primary" href={REPO}>Browse the code</a>
+        <a class="btn ghost" href={`${REPO}/blob/main/README.md`}>Read the docs</a>
+      </div>
+    </div>
+  </section>
+</Layout>
