@@ -191,7 +191,7 @@ const uses = [
       <p class="sub">Tint needs macOS 14 and Swift 6.2.</p>
       <pre class="snippet"><code>{`// Package.swift
 dependencies: [
-    .package(url: "https://github.com/alleato-llc/tint.git", branch: "main"),
+    .package(url: "https://github.com/alleato-llc/tint.git", from: "0.1.1"),
 ],
 targets: [
     .executableTarget(name: "MyApp", dependencies: [
@@ -199,8 +199,8 @@ targets: [
     ]),
 ]`}</code></pre>
       <div class="note" style="margin-top: 1.5rem">
-        <b>Know its limits.</b> There is no numbered release yet, so you follow
-        <code>main</code>. It is built and tested on macOS only. It takes every
+        <b>Know its limits.</b> It is young, at version 0.1, so expect
+        its API to change. It is built and tested on macOS only. It takes every
         character to be one column wide, so emoji and Chinese, Japanese or
         Korean text push what follows out of line. From the
         mouse it hears only the scroll wheel.

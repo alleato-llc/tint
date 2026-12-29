@@ -11,7 +11,7 @@ Add Tint as a dependency in your `Package.swift`:
 ```swift
 dependencies: [
     .package(path: "../tint"), // local
-    // or: .package(url: "https://github.com/alleato-llc/tint.git", from: "0.1.0"),
+    // or: .package(url: "https://github.com/alleato-llc/tint.git", from: "0.1.1"),
 ]
 ```
 
