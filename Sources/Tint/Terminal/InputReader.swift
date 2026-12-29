@@ -8,9 +8,10 @@ import Foundation
 /// Reads key events from stdin, parsing ANSI escape sequences.
 public final class InputReader: @unchecked Sendable {
     private var dispatchSource: DispatchSourceRead?
-    private let handler: @Sendable (Key) -> Void
+    private let handler: (Key) -> Void
 
-    public init(handler: @escaping @Sendable (Key) -> Void) {
+    /// - Parameter handler: Called on the main queue.
+    public init(handler: @escaping (Key) -> Void) {
         self.handler = handler
     }
 

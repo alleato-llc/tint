@@ -2,6 +2,8 @@
 
 A ratatui-inspired immediate-mode TUI framework for Swift. Zero dependencies beyond Foundation.
 
+A tour, with pictures: <https://tint.alleato.dev>
+
 ## Installation
 
 Add Tint as a dependency in your `Package.swift`:
@@ -27,20 +29,24 @@ Then add it to your target:
 ```swift
 import Tint
 
-let app = Application()
+@main
+struct Counter {
+    static func main() {
+        let app = Application()
+        var count = 0
 
-var count = 0
-
-app.run(render: { area, buffer in
-    let text = Text("Hello, TUI! Count: \(count)", style: Style(fg: .cyan, bold: true))
-    text.render(area: area, buffer: &buffer)
-}, onKey: { key in
-    switch key {
-    case .char("q"), .ctrlC: app.quit()
-    case .char(" "): count += 1
-    default: break
+        app.run(render: { area, buffer in
+            Text("Pressed \(count) times", style: Style(fg: .cyan, bold: true))
+                .render(area: area, buffer: &buffer)
+        }, onKey: { key in
+            switch key {
+            case .char("q"), .ctrlC: app.quit()
+            case .char(" "): count += 1
+            default: break
+            }
+        })
     }
-})
+}
 ```
 
 The screen is redrawn ten times a second between key presses. For smooth

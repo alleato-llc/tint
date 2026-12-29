@@ -33,7 +33,7 @@ public final class Application: @unchecked Sendable {
     ///   - onKey: Called for each key press.
     public func run(
         render: @escaping (Rect, inout Buffer) -> Void,
-        onKey: @escaping @Sendable (Key) -> Void
+        onKey: @escaping (Key) -> Void
     ) {
         running = true
         renderCallback = render
