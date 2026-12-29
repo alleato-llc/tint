@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2](https://github.com/alleato-llc/tint/compare/v0.1.1...v0.1.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* draw everything again after coming back to the screen ([768ff38](https://github.com/alleato-llc/tint/commit/768ff38589de7355418dddd4eaba8f099f6ae9bf))
+
 ## [0.1.1](https://github.com/alleato-llc/tint/compare/v0.1.0...v0.1.1) (2026-12-29)
 
 
