@@ -14,6 +14,11 @@ import Testing
         #expect(app.theme is DefaultTheme)
     }
 
+    @Test func frameRate() {
+        #expect(Application(backend: MockTerminalBackend()).framesPerSecond == 10)
+        #expect(Application(backend: MockTerminalBackend(), framesPerSecond: 0).framesPerSecond == 1)
+    }
+
     @Test func customTheme() {
         struct TestTheme: Theme {
             var primary: Style { Style(fg: .green) }

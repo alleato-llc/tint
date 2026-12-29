@@ -65,46 +65,57 @@ public final class ANSITerminal: TerminalBackend, @unchecked Sendable {
     }
 
     public func draw(_ buffer: Buffer) {
-        var output = ""
-        var lastStyle: Style? = nil
+        writeOutput(frame(for: buffer))
+    }
+
+    /// The bytes that turn what is on screen into `buffer`: only cells that
+    /// changed, moving the cursor only where writing did not already leave it.
+    func frame(for buffer: Buffer) -> [UInt8] {
+        var output: [UInt8] = []
+        var lastStyle: Style?
+        /// Where the cursor is known to be, if it is.
+        var cursor: Position?
 
         let currentSize = Size(width: buffer.area.width, height: buffer.area.height)
         if lastSize != currentSize {
             // Terminal resized — clear screen and discard stale buffer
-            output += "\u{1b}[2J"
+            output += "\u{1b}[2J".utf8
             previousBuffer = nil
             lastSize = currentSize
         }
 
-        for row in 0..<buffer.area.height {
-            let y = buffer.area.y + row
-            // Move cursor to start of this row
-            output += "\u{1b}[\(y + 1);1H"
-
-            for col in 0..<buffer.area.width {
-                let x = buffer.area.x + col
+        for y in buffer.area.y..<buffer.area.bottom {
+            for x in buffer.area.x..<buffer.area.right {
                 let cell = buffer[x, y]
+                if let previousBuffer, previousBuffer[x, y] == cell { continue }
 
-                // Check if we can skip this cell (matches previous buffer)
-                if let prev = previousBuffer, prev[x, y] == cell {
-                    continue
+                if cursor != Position(x: x, y: y) {
+                    output += "\u{1b}[\(y + 1);\(x + 1)H".utf8
                 }
-
-                // Position cursor if we skipped cells
-                output += "\u{1b}[\(y + 1);\(x + 1)H"
-
                 if cell.style != lastStyle {
-                    output += cell.style.ansiSequence(depth: colorDepth)
+                    cell.style.appendSequence(to: &output, depth: colorDepth)
                     lastStyle = cell.style
                 }
-                output.append(cell.character)
+                output += cell.character.utf8
+                cursor = Self.isOneColumn(cell.character) ? Position(x: x + 1, y: y) : nil
             }
         }
 
-        // Reset style at end
-        output += "\u{1b}[0m"
-        writeOutput(output)
+        if !output.isEmpty { output += "\u{1b}[0m".utf8 }
         previousBuffer = buffer
+        return output
+    }
+
+    /// Whether every terminal moves the cursor one column for this character:
+    /// ASCII, Latin letters, lines, blocks and braille. Others can be wide, or
+    /// taken for wide.
+    private static func isOneColumn(_ character: Character) -> Bool {
+        let scalars = character.unicodeScalars
+        guard let scalar = scalars.first, scalars.count == 1 else { return false }
+        return switch scalar.value {
+        case 0x20...0x7E, 0xC0...0x17F, 0x2500...0x259F, 0x2800...0x28FF: true
+        default: false
+        }
     }
 
     public func flush() {
@@ -112,9 +123,13 @@ public final class ANSITerminal: TerminalBackend, @unchecked Sendable {
     }
 
     private func writeOutput(_ str: String) {
+        writeOutput(Array(str.utf8))
+    }
+
+    private func writeOutput(_ output: [UInt8]) {
         // A write to a terminal can stop part-way, and dropping the rest would
         // leave half a frame on screen.
-        var bytes = Array(str.utf8)[...]
+        var bytes = output[...]
         while !bytes.isEmpty {
             let written = bytes.withUnsafeBytes { write(STDOUT_FILENO, $0.baseAddress, $0.count) }
             if written > 0 {

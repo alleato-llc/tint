@@ -68,4 +68,30 @@ public enum Color: Equatable, Hashable, Sendable {
         case .rgb(let r, let g, let b): return "48;2;\(r);\(g);\(b)"
         }
     }
+
+    /// Appends `;` and the code. The two long kinds are written out digit by
+    /// digit; the rest are constants already.
+    func appendCode(to output: inout [UInt8], background: Bool) {
+        func append(_ value: UInt8) {
+            output.append(UInt8(ascii: ";"))
+            if value >= 100 { output.append(48 + value / 100) }
+            if value >= 10 { output.append(48 + value / 10 % 10) }
+            output.append(48 + value % 10)
+        }
+        switch self {
+        case .rgb(let r, let g, let b):
+            append(background ? 48 : 38)
+            append(2)
+            append(r)
+            append(g)
+            append(b)
+        case .ansi256(let n):
+            append(background ? 48 : 38)
+            append(5)
+            append(n)
+        default:
+            output.append(UInt8(ascii: ";"))
+            output += (background ? bgCode : fgCode).utf8
+        }
+    }
 }

@@ -10,9 +10,17 @@ public final class Application: @unchecked Sendable {
     private var renderCallback: ((Rect, inout Buffer) -> Void)?
     private var renderSource: DispatchSourceTimer?
 
-    public init(backend: (any TerminalBackend)? = nil, theme: (any Theme)? = nil) {
+    /// How often the screen is redrawn while nothing is pressed.
+    public let framesPerSecond: Int
+
+    /// - Parameter framesPerSecond: Ten suits clocks and progress bars; something
+    ///   that moves smoothly wants about thirty.
+    public init(
+        backend: (any TerminalBackend)? = nil, theme: (any Theme)? = nil, framesPerSecond: Int = 10
+    ) {
         self.backend = backend ?? ANSITerminal()
         self.theme = theme ?? DefaultTheme()
+        self.framesPerSecond = max(1, framesPerSecond)
     }
 
     public var terminalSize: Size {
@@ -39,7 +47,7 @@ public final class Application: @unchecked Sendable {
 
         // Set up periodic render (for dynamic content like progress bars)
         let timer = DispatchSource.makeTimerSource(queue: .main)
-        timer.schedule(deadline: .now(), repeating: .milliseconds(100))
+        timer.schedule(deadline: .now(), repeating: 1 / Double(framesPerSecond))
         timer.setEventHandler { [weak self] in
             self?.performRender()
         }

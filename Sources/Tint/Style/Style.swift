@@ -32,16 +32,23 @@ public struct Style: Equatable, Hashable, Sendable {
 
     /// The escape sequence for a terminal that shows this many colors.
     public func ansiSequence(depth: ColorDepth) -> String {
-        var codes: [String] = []
-        codes.append("0") // reset first
-        if bold { codes.append("1") }
-        if dim { codes.append("2") }
-        if italic { codes.append("3") }
-        if underline { codes.append("4") }
-        if reversed { codes.append("7") }
-        codes.append(fg.reduced(to: depth).fgCode)
-        codes.append(bg.reduced(to: depth).bgCode)
-        return "\u{1b}[\(codes.joined(separator: ";"))m"
+        var bytes: [UInt8] = []
+        appendSequence(to: &bytes, depth: depth)
+        return String(decoding: bytes, as: UTF8.self)
+    }
+
+    /// Bytes rather than strings: a screen that is all movement needs one of
+    /// these for nearly every cell of every frame.
+    func appendSequence(to output: inout [UInt8], depth: ColorDepth) {
+        output += "\u{1b}[0".utf8 // reset first
+        if bold { output += ";1".utf8 }
+        if dim { output += ";2".utf8 }
+        if italic { output += ";3".utf8 }
+        if underline { output += ";4".utf8 }
+        if reversed { output += ";7".utf8 }
+        fg.reduced(to: depth).appendCode(to: &output, background: false)
+        bg.reduced(to: depth).appendCode(to: &output, background: true)
+        output.append(UInt8(ascii: "m"))
     }
 
     /// Merges another style on top, overriding non-default values.

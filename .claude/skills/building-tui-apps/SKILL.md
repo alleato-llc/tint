@@ -74,7 +74,7 @@ For full examples: See [EXAMPLES.md](EXAMPLES.md)
 
 ## Application lifecycle
 
-1. `Application(backend:theme:)` — defaults to `ANSITerminal()` + `DefaultTheme()`
+1. `Application(backend:theme:framesPerSecond:)` — defaults to `ANSITerminal()` + `DefaultTheme()` at 10 frames a second
 2. `app.run(render:onKey:)` — blocking; render called ~100ms + after key events
 3. `app.quit()` — restores terminal and exits
 

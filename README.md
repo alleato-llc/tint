@@ -43,6 +43,9 @@ app.run(render: { area, buffer in
 })
 ```
 
+The screen is redrawn ten times a second between key presses. For smooth
+movement, ask for more: `Application(framesPerSecond: 30)`.
+
 ## Requirements
 
 - macOS 14+
