@@ -38,6 +38,13 @@ import Testing
         #expect(text(terminal.frame(for: buffer(["abcdef", "ghijkl"]))).hasPrefix("^[2J^[1;1H"))
     }
 
+    @Test func comingBackToTheScreenStartsOver() {
+        let terminal = ANSITerminal(colorDepth: .trueColor)
+        let first = terminal.frame(for: buffer(["abcdef"]))
+        terminal.forgetScreen()
+        #expect(terminal.frame(for: buffer(["abcdef"])) == first)
+    }
+
     @Test func sequencesAgreeWithTheColorCodes() {
         let colors: [Color] = [.default, .red, .brightCyan, .ansi256(7), .ansi256(214), .rgb(0, 10, 255)]
         for fg in colors {

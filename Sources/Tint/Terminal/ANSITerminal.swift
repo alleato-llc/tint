@@ -45,9 +45,17 @@ public final class ANSITerminal: TerminalBackend, @unchecked Sendable {
     }
 
     public func enterAlternateScreen() {
+        forgetScreen()
         writeOutput("\u{1b}[?1049h")
         // Enable SGR mouse mode (scroll wheel events)
         writeOutput("\u{1b}[?1000h\u{1b}[?1006h")
+    }
+
+    /// The next frame is drawn in full. The alternate screen starts out empty,
+    /// also when an app comes back to it after another program had the terminal.
+    func forgetScreen() {
+        previousBuffer = nil
+        lastSize = nil
     }
 
     public func exitAlternateScreen() {
